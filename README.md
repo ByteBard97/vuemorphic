@@ -64,6 +64,54 @@ flowchart LR
     class review review
 ```
 
+## Example: React → Vue 3
+
+A typical component conversion. Input (React JSX):
+
+```jsx
+function TweakSlider({ label, value, min = 0, max = 100, step = 1, unit = '', onChange }) {
+  return (
+    <TweakRow label={label} value={`${value}${unit}`}>
+      <input type="range" className="twk-slider" min={min} max={max} step={step}
+             value={value} onChange={(e) => onChange(Number(e.target.value))} />
+    </TweakRow>
+  );
+}
+```
+
+Output (Vue 3 SFC, auto-generated):
+
+```vue
+<template>
+  <TweakRow :label="label" :value="`${value}${unit}`">
+    <input
+      type="range"
+      class="twk-slider"
+      :min="min" :max="max" :step="step" :value="value"
+      @change="(e) => emit('change', Number((e.target as HTMLInputElement).value))"
+    />
+  </TweakRow>
+</template>
+
+<script setup lang="ts">
+import TweakRow from './TweakRow.vue'
+
+interface TweakSliderProps {
+  label: string
+  value: number
+  min?: number
+  max?: number
+  step?: number
+  unit?: string
+}
+
+const props = withDefaults(defineProps<TweakSliderProps>(), { min: 0, max: 100, step: 1, unit: '' })
+const emit = defineEmits<{ change: [value: number] }>()
+</script>
+```
+
+The agent: inferred `onChange` → `emit('change', ...)`, translated `className` → `class`, typed `e.target as HTMLInputElement`, converted prop defaults to `withDefaults`, and typed the `defineEmits` signature — all without being told to.
+
 ## Results
 
 Across three real Claude Design projects (produced with [Claude Artifacts](https://claude.ai)):
