@@ -2,8 +2,8 @@
   "source_language": "react",
   "target_language": "vue",
   "tsconfig": "phase_a_scripts/tsconfig.json",
-  "source_repo": "corpora/signal-canvas-react",
-  "target_repo": "corpora/signal-canvas-vue",
+  "source_repo": "corpora/argus-react",
+  "target_repo": "corpora/argus-vue",
   "package_inventory": ["vue", "typescript", "pinia", "@vueuse/core", "lucide-vue-next"],
   "architectural_decisions": {
     "state_management": "pinia",

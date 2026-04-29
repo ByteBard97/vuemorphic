@@ -31,6 +31,10 @@ Vue template attributes use `"` as their delimiter, so any `"` inside the bindin
 - CORRECT: use single quotes in CSS values: `gridTemplateAreas: "'area1' 'area2'"` (CSS accepts single-quoted area names)
 - CORRECT: compute the string in `<script setup>` first: `const areas = '"area1" "area2"'` then reference variable in template
 
+NEVER write `}}>` in a Vue template — the attribute binding ends with `">`, not `}">` inside inline text nodes.
+- WRONG: `<span :style="{ color: v.accent }}>text</span>` — the stray `}` before `>` is a parse error
+- CORRECT: `<span :style="{ color: v.accent }">text</span>` — one `}` closes the object, then `">`
+
 ## Using Child Components
 When you use a child component (from the Converted Dependencies section), read its `defineProps` interface carefully.
 Pass EVERY prop that is NOT marked optional (no `?`) — missing a required prop is a type error.
