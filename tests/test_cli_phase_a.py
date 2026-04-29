@@ -54,7 +54,7 @@ def test_phase_a_smoke(tmp_path):
             "--config", str(config_path),
             "--manifest-out", str(manifest_path),
             "--db", str(db_path),
-            "--skip-tiers",
+            "--heuristic-tiers",
         ],
         capture_output=True, text=True,
         cwd=str(Path(__file__).parent.parent),
