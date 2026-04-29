@@ -61,3 +61,8 @@ gui/.myopex-current/
 *.png
 *.jpg
 .knowledge-graph/
+
+# Local runtime databases and test data
+vuemorphic.db
+vuemorphic.db-*
+snippets/
