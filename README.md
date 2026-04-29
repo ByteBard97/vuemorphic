@@ -66,7 +66,9 @@ flowchart LR
 
 ## Example: React → Vue 3
 
-A typical component conversion. Input (React JSX):
+Five real before/after pairs are in [`examples/`](examples/) — a simple control, a complex drag control, a layout screen, and Pill (3 visual variants).
+
+A typical conversion. Input (React JSX):
 
 ```jsx
 function TweakSlider({ label, value, min = 0, max = 100, step = 1, unit = '', onChange }) {
