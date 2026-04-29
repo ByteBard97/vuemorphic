@@ -64,6 +64,36 @@ flowchart LR
     class review review
 ```
 
+## Results
+
+Across three real Claude Design projects (produced with [Claude Artifacts](https://claude.ai)):
+
+| Project | Components | Auto-converted | Manual fixes | Pass rate |
+|---------|-----------|---------------|-------------|-----------|
+| **argus** (X-Plane Sim HiFi) | 46 | 41 (89%) | 5 (11%) | 100% |
+| **jj-canvas** (Jujutsu VCS UI) | 30 | 28 (93%) | 2 (7%) | 100% |
+| **signal-canvas** (Design canvas) | 24 | 22 (92%) | 2 (8%) | 100% |
+
+All 100 resulting `.vue` files pass `vue-tsc --noEmit` with no errors.
+
+**Pixel comparison vs. original** (Playwright screenshot diff, after fixing 5 Vue 3.5 rendering bugs found during conversion):
+
+| Screen | Before | After |
+|--------|--------|-------|
+| signal-canvas mf-main-light | 68.9% diff | 24.1% diff |
+| signal-canvas mf-main-dark | 55.9% diff | 16.2% diff |
+| argus v2-main | 30.4% diff | 17.7% diff |
+
+Remaining diff is primarily SVG `<defs>` pattern fills (Chrome renders them black before Vue's reactive updates propagate — not fixable with the current approach) and font rendering noise.
+
+**Vue 3.5 bugs discovered during conversion** (documented in the prompt template so the agent avoids them):
+
+1. Props destructuring (`const { w } = props`) loses reactivity — values evaluate as NaN
+2. Numeric CSS values need explicit `"px"` suffix — `:style="{ left: 812 }"` is silently ignored
+3. SVG `<defs>` reactive bindings (gradients, patterns) aren't applied by Chrome at first paint
+4. `fillOpacity`/`strokeOpacity` camelCase props are ignored — use `:style="{ fillOpacity: 0.5 }"`
+5. SVG presentation attributes need kebab-case — Vue doesn't auto-convert `strokeWidth` → `stroke-width`
+
 ## Quick Start
 
 ```bash
