@@ -269,7 +269,7 @@ def _check_tsc(
     vue_content: str,
 ) -> VerifyResult | None:
     """Tier 3: run vue-tsc --noEmit on the whole project."""
-    # Write the content to disk first
+    original = vue_path.read_text(encoding="utf-8") if vue_path.exists() else None
     vue_path.write_text(vue_content, encoding="utf-8")
     try:
         proc = subprocess.run(
@@ -286,6 +286,12 @@ def _check_tsc(
         rel_filename = str(vue_path.relative_to(target_dir))
 
         if _is_cascade_failure(error_text, rel_filename):
+            # Restore original so this bad content doesn't cascade into other
+            # nodes verified in the same worker worktree.
+            if original is not None:
+                vue_path.write_text(original, encoding="utf-8")
+            else:
+                vue_path.unlink(missing_ok=True)
             return VerifyResult(
                 VerifyStatus.CASCADE,
                 error=error_text[:500],
@@ -295,6 +301,12 @@ def _check_tsc(
                 ),
             )
 
+        # TSC failure in this file — restore skeleton so other nodes don't see
+        # the bad content during their own vue-tsc runs.
+        if original is not None:
+            vue_path.write_text(original, encoding="utf-8")
+        else:
+            vue_path.unlink(missing_ok=True)
         first_err = _first_error_with_context(error_text, vue_content)
         return VerifyResult(
             VerifyStatus.TSC,
@@ -302,6 +314,10 @@ def _check_tsc(
             retry_context=first_err,
         )
     except (OSError, subprocess.TimeoutExpired) as exc:
+        if original is not None:
+            vue_path.write_text(original, encoding="utf-8")
+        else:
+            vue_path.unlink(missing_ok=True)
         return VerifyResult(VerifyStatus.TSC, error=str(exc))
 
 

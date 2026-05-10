@@ -70,6 +70,15 @@ def phase_a(
     skeletons = build_all_skeletons(contracts, str(target_repo))
     typer.echo(f"  Built {len(skeletons)} skeleton(s) in {target_repo}")
 
+    # Commit skeletons so Phase B worker worktrees (checked out from HEAD) can
+    # see the .vue files during import-existence pre-checks and vue-tsc runs.
+    import subprocess as _sp
+    _sp.run(["git", "add", "src/"], cwd=str(target_repo), capture_output=True)
+    _sp.run(
+        ["git", "commit", "-m", f"feat(scaffold): {len(skeletons)} initial Vue skeletons"],
+        cwd=str(target_repo), capture_output=True,
+    )
+
     # A4: Import JSON manifest → SQLite (needed for topology + tiers + Phase B)
     typer.echo("A4: importing manifest to SQLite...")
     _import_json_to_db(manifest_out, db)
@@ -324,8 +333,10 @@ def phase_b(
     if count:
         typer.echo(f"Auto-converted {count} structural nodes.")
 
-    snippets_dir.mkdir(parents=True, exist_ok=True)
     target_path = Path(cfg.get("target_repo", "corpora/claude-design-vue"))
+    # Scope snippets to this project so corpora don't cross-contaminate.
+    snippets_dir = snippets_dir / target_path.name
+    snippets_dir.mkdir(parents=True, exist_ok=True)
 
     initial_state = VuemorphicState(
         db_path=str(db.resolve()),
@@ -390,8 +401,10 @@ def phase_b(
             ]
             return list(await asyncio.gather(*coros))
 
-        results = asyncio.run(run_parallel())
-        teardown_worker_clones(target_path, parallelism)
+        try:
+            results = asyncio.run(run_parallel())
+        finally:
+            teardown_worker_clones(target_path, parallelism)
 
         # Merge review queues from all workers
         review_queue: list[dict] = []
