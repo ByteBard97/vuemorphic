@@ -122,9 +122,9 @@ Across three real Claude Design projects (produced with [Claude Artifacts](https
 |---------|-----------|---------------|-------------|-----------|
 | **argus** (X-Plane Sim HiFi) | 46 | 41 (89%) | 5 (11%) | 100% |
 | **jj-canvas** (Jujutsu VCS UI) | 30 | 28 (93%) | 2 (7%) | 100% |
-| **signal-canvas** (Design canvas) | 24 | 22 (92%) | 2 (8%) | 100% |
+| **signal-canvas** (Design canvas) | 43 | ~40 (92%) | ~3 (8%) | 100% |
 
-All 100 resulting `.vue` files pass `vue-tsc --noEmit` with no errors.
+All 119 resulting `.vue` files pass `vue-tsc --noEmit` with no errors.
 
 **Pixel comparison vs. original** (Playwright screenshot diff, after fixing 5 Vue 3.5 rendering bugs found during conversion):
 
@@ -145,6 +145,8 @@ Remaining diff is primarily SVG `<defs>` pattern fills (Chrome renders them blac
 5. SVG presentation attributes need kebab-case — Vue doesn't auto-convert `strokeWidth` → `stroke-width`
 
 ## Quick Start
+
+You'll need to bring your own React corpus. Configure `vuemorphic.config.json` to point `source_repo` at your React source directory and `target_repo` at where you want the Vue output. See the config file for all options.
 
 ```bash
 # Install (requires uv)
@@ -168,29 +170,14 @@ vuemorphic escalate NodeId --db vuemorphic.db --tier sonnet
 
 ## Backends
 
-Phase B supports three backends — set `backend` in `vuemorphic.config.json`:
+Phase B supports two backends — set `backend` in `vuemorphic.config.json`:
 
 | Backend | Config | Requirement |
 |---------|--------|-------------|
 | `"claude"` (default) | `"start_tier": "haiku"` | Claude Max subscription |
 | `"anthropic-api"` | `"start_tier": "haiku"` | `ANTHROPIC_API_KEY` env var |
-| `"ollama"` | `"ollama_model": "qwen2.5-coder:32b"` | [Ollama](https://ollama.ai) running locally |
 
-### Run with Ollama (no API key needed)
-
-```bash
-# Pull a capable coding model
-ollama pull qwen2.5-coder:32b
-
-# Set backend in vuemorphic.config.json
-{
-  "backend": "ollama",
-  "ollama_model": "qwen2.5-coder:32b",
-  "ollama_base_url": "http://localhost:11434"
-}
-
-vuemorphic phase-b
-```
+An Ollama backend is implemented (`"backend": "ollama"`) but has not been run end-to-end — treat it as experimental and expect rough edges.
 
 ### Run with Anthropic API key
 
