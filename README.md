@@ -148,6 +148,8 @@ Remaining diff is primarily SVG `<defs>` pattern fills (Chrome renders them blac
 
 You'll need to bring your own React corpus. Configure `vuemorphic.config.json` to point `source_repo` at your React source directory and `target_repo` at where you want the Vue output. See the config file for all options.
 
+All runtime output (databases, manifests, snippets, review queue) goes into `temp/` automatically — that folder is gitignored.
+
 ```bash
 # Install (requires uv)
 uv sync
@@ -162,10 +164,10 @@ vuemorphic phase-b
 vuemorphic phase-b --max-nodes 3
 
 # Inspect blocked nodes (failed with ---BLOCKED--- form)
-vuemorphic blocked --db vuemorphic.db
+vuemorphic blocked
 
 # Manually escalate a blocked node to sonnet tier
-vuemorphic escalate NodeId --db vuemorphic.db --tier sonnet
+vuemorphic escalate NodeId --tier sonnet
 ```
 
 ## Backends

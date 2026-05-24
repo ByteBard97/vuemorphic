@@ -15,13 +15,14 @@ logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
 
 _SCRIPTS_DIR = Path(__file__).parent.parent.parent / "phase_a_scripts"
 
-_DEFAULT_DB = "vuemorphic.db"
+_DEFAULT_DB = "temp/vuemorphic.db"
+_TEMP_DIR = Path("temp")
 
 
 @app.command("phase-a")
 def phase_a(
     config: Path = typer.Option("vuemorphic.config.json", "--config", "-c"),
-    manifest_out: Path = typer.Option("conversion_manifest.json", "--manifest-out"),
+    manifest_out: Path = typer.Option("temp/conversion_manifest.json", "--manifest-out"),
     db: Path = typer.Option(_DEFAULT_DB, "--db", help="Output SQLite DB path for Phase B."),
     skip_tiers: bool = typer.Option(False, "--skip-tiers",
                                      help="Skip tier classification entirely."),
@@ -33,6 +34,8 @@ def phase_a(
     Steps: A1 extract AST → A2 detect idioms → A3 build Vue skeletons →
            A4 import JSON→SQLite → A5 topology → A6 classify tiers.
     """
+    _TEMP_DIR.mkdir(exist_ok=True)
+
     cfg = json.loads(config.read_text())
     tsconfig    = cfg["tsconfig"]
     source_root = cfg["source_repo"]
@@ -180,7 +183,7 @@ def _import_json_to_db(manifest_json: Path, db: Path) -> None:
 
 @app.command("classify-tiers")
 def classify_tiers(
-    manifest: Path = typer.Option("conversion_manifest.json", "--manifest"),
+    manifest: Path = typer.Option("temp/conversion_manifest.json", "--manifest"),
     heuristic: bool = typer.Option(False, "--heuristic",
                                     help="Use deterministic rules (no API call)."),
     config: Path = typer.Option("vuemorphic.config.json", "--config", "-c"),
@@ -216,7 +219,7 @@ def classify_tiers(
 @app.command("import-manifest")
 def import_manifest(
     manifest: Path = typer.Argument(..., help="Path to conversion_manifest.json"),
-    db: Path = typer.Option("vuemorphic.db", "--db", help="Output SQLite DB path."),
+    db: Path = typer.Option(_DEFAULT_DB, "--db", help="Output SQLite DB path."),
 ) -> None:
     """Import a JSON conversion manifest into SQLite.
 
@@ -290,8 +293,8 @@ def import_manifest(
 @app.command("phase-b")
 def phase_b(
     config: Path = typer.Option("vuemorphic.config.json", "--config", "-c"),
-    db: Path = typer.Option("vuemorphic.db", "--db", help="Path to vuemorphic SQLite manifest DB."),
-    snippets_dir: Path = typer.Option("snippets", "--snippets-dir"),
+    db: Path = typer.Option(_DEFAULT_DB, "--db", help="Path to vuemorphic SQLite manifest DB."),
+    snippets_dir: Path = typer.Option("temp/snippets", "--snippets-dir"),
     dry_run: bool = typer.Option(
         False, "--dry-run",
         help="Print the first node's prompt then exit — no API calls made.",
@@ -306,7 +309,7 @@ def phase_b(
     Requires a compiled skeleton from ``vuemorphic phase-a`` and an vuemorphic.db
     seeded by ``vuemorphic import-manifest``.
     Structural nodes (class/interface/enum/type_alias) are auto-converted first.
-    Exhausted nodes are written to ``review_queue.json``.
+    Exhausted nodes are written to ``temp/review_queue.json``.
     """
     import json as _json
 
@@ -421,7 +424,7 @@ def phase_b(
 
     if review_queue:
         import json
-        rq_path = Path("review_queue.json")
+        rq_path = _TEMP_DIR / "review_queue.json"
         rq_path.write_text(json.dumps(review_queue, indent=2))
         typer.echo(f"\n{len(review_queue)} nodes queued for human review → {rq_path}")
 
@@ -431,7 +434,7 @@ def phase_b(
 
 @app.command("blocked")
 def blocked(
-    db: Path = typer.Option("vuemorphic.db", "--db", help="Path to vuemorphic SQLite manifest DB."),
+    db: Path = typer.Option(_DEFAULT_DB, "--db", help="Path to vuemorphic SQLite manifest DB."),
 ) -> None:
     """Show nodes stuck in human_review and the not-started nodes waiting on them."""
     from vuemorphic.models.manifest import Manifest
@@ -483,7 +486,7 @@ def blocked(
 @app.command("escalate")
 def escalate(
     node_id: str = typer.Argument(..., help="node_id to escalate (must be in human_review)"),
-    db: Path = typer.Option("vuemorphic.db", "--db", help="Path to vuemorphic SQLite manifest DB."),
+    db: Path = typer.Option(_DEFAULT_DB, "--db", help="Path to vuemorphic SQLite manifest DB."),
     tier: str = typer.Option("sonnet", "--tier", help="Tier to escalate to: sonnet | opus"),
 ) -> None:
     """Manually escalate a single human_review node to a higher model tier.
@@ -554,7 +557,7 @@ def serve(
 
 @app.command("reset-stuck")
 def reset_stuck(
-    db: Path = typer.Option("vuemorphic.db", "--db", help="Path to vuemorphic SQLite manifest DB."),
+    db: Path = typer.Option(_DEFAULT_DB, "--db", help="Path to vuemorphic SQLite manifest DB."),
 ) -> None:
     """Reset all IN_PROGRESS nodes to NOT_STARTED.
 

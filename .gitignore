@@ -69,3 +69,6 @@ snippets/
 
 # Prompt/response logs from Phase B runs (runtime debug artifacts)
 _prompt_logs/
+
+# Runtime output folder — DBs, manifests, snippets, review queue, per-project configs
+temp/
