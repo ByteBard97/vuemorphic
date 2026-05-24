@@ -66,3 +66,6 @@ gui/.myopex-current/
 vuemorphic.db
 vuemorphic.db-*
 snippets/
+
+# Prompt/response logs from Phase B runs (runtime debug artifacts)
+_prompt_logs/
