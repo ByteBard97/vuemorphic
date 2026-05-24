@@ -11,7 +11,7 @@ import re
 from pathlib import Path
 
 from vuemorphic.agents.context import build_prompt
-from vuemorphic.agents.invoke import invoke_claude, invoke_ollama, invoke_anthropic_api, invoke_pi
+from vuemorphic.agents.invoke import invoke_claude, invoke_ollama, invoke_anthropic_api, invoke_pi, invoke_kimi
 from vuemorphic.graph.state import VuemorphicState
 from vuemorphic.models.manifest import Manifest, NodeStatus, TranslationTier
 from vuemorphic.verification.verify import VerifyStatus, verify_vue_file
@@ -172,6 +172,16 @@ def invoke_agent(state: VuemorphicState) -> dict:
                 cwd=cwd,
                 tier=tier,
                 model=local_model,
+                prompt_log_dir=prompt_log_dir,
+                label=label,
+            )
+        elif backend == "kimi":
+            kimi_model = state.get("config", {}).get("kimi_model")
+            response = invoke_kimi(
+                prompt=state["current_prompt"],
+                cwd=cwd,
+                tier=tier,
+                model=kimi_model,
                 prompt_log_dir=prompt_log_dir,
                 label=label,
             )

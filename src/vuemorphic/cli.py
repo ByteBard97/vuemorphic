@@ -73,6 +73,10 @@ def phase_a(
     # Commit skeletons so Phase B worker worktrees (checked out from HEAD) can
     # see the .vue files during import-existence pre-checks and vue-tsc runs.
     import subprocess as _sp
+    if not (target_repo / ".git").exists():
+        _sp.run(["git", "init"], cwd=str(target_repo), capture_output=True)
+        _sp.run(["git", "commit", "--allow-empty", "-m", "chore: init Vue project"],
+                cwd=str(target_repo), capture_output=True)
     _sp.run(["git", "add", "src/"], cwd=str(target_repo), capture_output=True)
     _sp.run(
         ["git", "commit", "-m", f"feat(scaffold): {len(skeletons)} initial Vue skeletons"],

@@ -121,7 +121,7 @@ def classify_manifest(path: Union[Path, str], model: str) -> None:
             "SELECT node_id, source_text, cyclomatic_complexity, bfs_level, "
             "length(source_text) as src_len FROM nodes WHERE tier IS NULL"
         )
-        rows = cur.fetchall()
+        rows = [dict(r) for r in cur.fetchall()]  # convert sqlite3.Row → dict so .get() works
     else:
         with open(path) as f:
             data = json.load(f)

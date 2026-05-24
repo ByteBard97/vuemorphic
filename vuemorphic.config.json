@@ -2,14 +2,16 @@
   "source_language": "react",
   "target_language": "vue",
   "tsconfig": "phase_a_scripts/tsconfig.json",
-  "source_repo": "corpora/argus-react",
-  "target_repo": "corpora/argus-vue",
+  "source_repo": "corpora/jj-canvas-react",
+  "target_repo": "corpora/jj-canvas-vue",
   "package_inventory": ["vue", "typescript", "pinia", "@vueuse/core", "lucide-vue-next"],
   "architectural_decisions": {
     "state_management": "pinia",
     "component_api": "composition",
     "styling": "scoped_css"
   },
+  "backend": "kimi",
+  "kimi_model": null,
   "model_tiers": {
     "haiku": "claude-haiku-4-5-20251001",
     "sonnet": "claude-sonnet-4-6"

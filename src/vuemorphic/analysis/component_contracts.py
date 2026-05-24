@@ -72,6 +72,7 @@ _TSCONFIG_JSON: dict[str, Any] = {
         "module": "ESNext",
         "moduleResolution": "Bundler",
         "lib": ["ESNext", "DOM"],
+        "types": ["vite/client"],
         "jsx": "preserve",
         "strict": True,
         "noEmit": True,
@@ -166,6 +167,11 @@ def setup_vue_project(target_dir: str, config: dict[str, Any]) -> None:
         if css:
             css_path.write_text(css, encoding="utf-8")
             logger.info("Wrote design-tokens.css (%d bytes) — extracted CSS class definitions from JSX style injections", len(css))
+
+    if not (target / "node_modules").exists():
+        import subprocess as _sp
+        logger.info("Running npm install in %s ...", target)
+        _sp.run(["npm", "install", "--prefer-offline"], cwd=str(target), check=True)
 
 
 # ── Internals ─────────────────────────────────────────────────────────────────

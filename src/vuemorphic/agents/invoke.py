@@ -349,6 +349,88 @@ def invoke_pi(
     return _sanitize_snippet(raw_response)
 
 
+def invoke_kimi(
+    prompt: str,
+    cwd: str | Path,
+    tier: str = "haiku",
+    model: str | None = None,
+    prompt_log_dir: Path | None = None,
+    label: str = "",
+) -> str:
+    """Call the Kimi CLI in print mode and return the response text.
+
+    Kimi's --print mode reads the prompt from stdin (unlike claude which takes it
+    as a positional arg). We use --quiet (--print --output-format text
+    --final-message-only) to get clean plain-text output with no streaming noise.
+
+    Args:
+        prompt: The full conversion prompt.
+        cwd: Working directory for the subprocess.
+        tier: Translation tier — controls the timeout.
+        model: Kimi model ID. If None, uses the Kimi CLI default.
+        prompt_log_dir: If set, write prompt and response to files here.
+        label: File name prefix for prompt logs.
+
+    Returns:
+        The assistant's response text (sanitized).
+
+    Raises:
+        RuntimeError: kimi exits non-zero or returns empty output.
+        subprocess.TimeoutExpired: Call exceeds the tier-specific timeout.
+    """
+    timeout = _LOCAL_TIMEOUT_BY_TIER.get(tier, _DEFAULT_TIMEOUT)
+    logger.debug(
+        "invoke_kimi tier=%s model=%s prompt[:200]=%r",
+        tier,
+        model,
+        prompt[:_MAX_PROMPT_LOG_CHARS],
+    )
+
+    if prompt_log_dir and label:
+        log_dir = Path(prompt_log_dir)
+        log_dir.mkdir(parents=True, exist_ok=True)
+        safe_label = label.replace("/", "_").replace(":", "_")
+        (log_dir / f"{safe_label}_prompt.txt").write_text(prompt)
+
+    cmd = ["kimi", "--quiet"]
+    if model:
+        cmd += ["--model", model]
+
+    proc = subprocess.Popen(
+        cmd,
+        cwd=str(cwd),
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        start_new_session=True,
+    )
+    try:
+        stdout, stderr = proc.communicate(input=prompt, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        try:
+            os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        proc.wait()
+        raise
+
+    if proc.returncode != 0:
+        detail = stderr.strip() or stdout.strip()
+        raise RuntimeError(f"kimi exited {proc.returncode}: {detail[:600]}")
+
+    if not stdout.strip():
+        raise RuntimeError("kimi returned empty output")
+
+    raw_response = stdout.strip()
+    if prompt_log_dir and label:
+        log_dir = Path(prompt_log_dir)
+        safe_label = label.replace("/", "_").replace(":", "_")
+        (log_dir / f"{safe_label}_response.txt").write_text(raw_response)
+
+    return _sanitize_snippet(raw_response)
+
+
 _VUE_CODE_START_RE = re.compile(
     r"""^\s*(
         <template | <script | <style |
