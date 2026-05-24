@@ -72,3 +72,12 @@ _prompt_logs/
 
 # Runtime output folder — DBs, manifests, snippets, review queue, per-project configs
 temp/
+
+# Catch any runtime artifacts that end up in root instead of temp/
+*.db
+*.db-shm
+*.db-wal
+*.db.bak
+*-manifest.json
+review_queue.json
+claude-sessions/
